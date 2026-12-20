@@ -23,7 +23,7 @@ Every attack is simulated **in my own lab** (or analyzed from public, legal data
 
 ```
 ┌──────────────────────────────┐      logs (1517/tcp)     ┌──────────────────────────────────┐
-│  Multpass Ubuntu 24.04 VM    │ ───────────────────────▶ │  Wazuh 5.0 single-node (Docker)  │
+│  Multipass Ubuntu 24.04 VM   │ ───────────────────────▶ │  Wazuh 5.0 single-node (Docker)  │
 │  arm64 · 2 GB RAM            │                          │  manager + indexer + dashboard   │
 │  Wazuh agent · auditd · FIM  │                          │  https://localhost               │
 └──────────────▲───────────────┘                          └──────────────▲───────────────────┘
@@ -47,11 +47,11 @@ Details: [docs/architecture.md](docs/architecture.md) · Rebuild steps: [docs/la
 
 - [x] Repo scaffold + templates
 - [x] Verify Docker Desktop (arm64) works
-- [ ] Wazuh 5.0 single-node stack healthy on `https://localhost`
+- [x] Wazuh 5.0 single-node stack healthy on `https://localhost` (verified 2026-12-20)
 - [ ] Ubuntu 24.04 arm64 VM created (Multipass)
 - [ ] Wazuh agent enrolled with a one-time enrollment token
 - [ ] auditd + File Integrity Monitoring telemetry visible in the dashboard
-- [ ] Architecture diagram v1 + sanitized setup notes
+- [x] Architecture diagram v1 + sanitized setup notes
 
 ## Later weeks (planned)
 

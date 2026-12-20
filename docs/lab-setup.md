@@ -23,24 +23,77 @@ If `docker` is "command not found" but `/Applications/Docker.app` exists: launch
 
 ## 2. Wazuh 5.0 single-node stack
 
-> TODO — filled in as we complete the Day-1 compatibility spike. We follow the official Wazuh Docker guide for v5.0.0:
-> https://documentation.wazuh.com/current/deployment-options/docker/wazuh-container.html
+Official guide followed (v5.0.0): https://documentation.wazuh.com/current/deployment-options/docker/wazuh-container.html
 
 Working location: `lab/wazuh-docker/` (git-ignored — contains certificates and generated credentials).
 
-High-level steps from the official guide:
-1. Clone `wazuh-docker` at tag `v5.0.0` and `cd single-node/`
-2. Create `config.yml` with indexer / manager / dashboard node names
-3. Generate certificates with `tools/utils/deployment/certificates-conf.sh` (include the host address in `--agent-san`)
-4. Generate credentials with `tools/utils/deployment/credentials-conf.sh`
-5. `docker compose up -d` and wait until all containers are healthy
-6. Log in at `https://localhost` as `admin` with the password from `config/credentials/indexer.env`
+```bash
+# fetch upstream deployment + certificate tool
+mkdir -p lab && git clone --depth 1 -b v5.0.0 https://github.com/wazuh/wazuh-docker.git lab/wazuh-docker
+cd lab/wazuh-docker/single-node
+curl -fsS -o wazuh-certs-tool.sh https://packages.wazuh.com/production/5.x/installation-assistant/wazuh-certs-tool-5.0.0.sh
+```
 
-Verification checklist:
-- [ ] `docker image inspect` reports `arm64` for the Wazuh images
-- [ ] All containers healthy in `docker compose ps`
-- [ ] Dashboard reachable at `https://localhost`
-- [ ] Memory usage recorded from `docker stats --no-stream`
+Create `config.yml` with the three nodes (official template):
+
+```yaml
+nodes:
+  indexer:
+    - name: wazuh.indexer
+      dns: "wazuh.indexer"
+  manager:
+    - name: wazuh.manager
+      dns: "wazuh.manager"
+  dashboard:
+    - name: wazuh.dashboard
+      dns: "wazuh.dashboard"
+```
+
+### macOS gotcha: run the upstream helper scripts inside Linux
+
+`wazuh-certs-tool.sh` and `certificates-conf.sh --priv` require **root on Linux** and GNU userland (`readlink -f`, `stat -c`, `grep -P`, `sed -i`, `mapfile`, `hostname -I`). Run natively on macOS they fail. Working solution: execute the **unmodified official scripts** in a throwaway Ubuntu container with the deployment directory bind-mounted.
+
+```bash
+# certificates + copy + ownership (agent SAN = host LAN IP the endpoint VM will dial)
+docker run --rm -v "$PWD/..:/wazuh-docker" -w /wazuh-docker/single-node ubuntu:24.04 bash -c \
+  'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssl iproute2 >/dev/null && \
+   bash ../tools/utils/deployment/certificates-conf.sh --cert --copy --priv --agent-san <HOST_LAN_IP>'
+
+# credentials (written to config/credentials/*.env)
+docker run --rm -v "$PWD/..:/wazuh-docker" -w /wazuh-docker/single-node ubuntu:24.04 bash -c \
+  'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssl >/dev/null && \
+   bash ../tools/utils/deployment/credentials-conf.sh'
+```
+
+Notes:
+- `<HOST_LAN_IP>` was `10.235.146.167` when built (Wi-Fi DHCP — it can change). The root CA lives in `wazuh-ca/`; if the network changes, regenerate certs keeping that same CA so enrolled agents stay trusted.
+- Credentials are printed only by the script summary, never committed. Dashboard login: `admin` + `WAZUH_INDEXER_ADMIN_PASSWORD` from `config/credentials/indexer.env`.
+
+### Start the stack
+
+```bash
+docker compose up -d        # pulls arm64 images (several GB, first run is slow)
+docker compose ps           # wait until all three containers are (healthy)
+```
+
+### Verification checklist (passed 2026-12-20)
+
+- [x] `docker image inspect` reports `arm64` for all three Wazuh images
+- [x] All three containers `(healthy)` in `docker compose ps`
+- [x] `https://localhost/app/login` returns HTTP 200; admin credentials authenticate
+- [x] Memory usage recorded (see below)
+
+Measured on the build machine:
+
+| Item | Result |
+|---|---|
+| Host | Apple Silicon (arm64), 10 cores, 16 GB RAM, macOS 27.4 |
+| Docker | Docker 29.9.3, Compose v5.7.1, Linux server on **arm64**, 7.75 GiB RAM in Docker VM |
+| Images (compressed, arm64) | manager 181 MB · dashboard 388 MB · indexer 808 MB (~15 min first pull at ~11 Mbps) |
+| Memory after settling | indexer ~2.8 GiB · manager ~0.8 GiB · dashboard ~0.3 GiB → **~3.9 GiB of 7.75 GiB** |
+| Health | indexer, manager, dashboard all healthy; dashboard `/app/login` → HTTP 200; `admin` auth verified against indexer security API |
+
+> Note: Docker Desktop may auto-start other containers with restart policies (unrelated to this lab). Check `docker ps` if RAM is tight.
 
 ## 3. Ubuntu endpoint VM (Multipass)
 
