@@ -1,4 +1,14 @@
-# Lab simulation scripts
+# Lab scripts
+
+## Lab setup / telemetry helpers (Day 1 — verified 2026-12-20)
+
+| Script | Runs on | What it does |
+|---|---|---|
+| `vm-audit-rules.sh` | Ubuntu VM (`sudo bash -s < scripts/vm-audit-rules.sh`) | Installs auditd, writes `/etc/audit/rules.d/99-soc-lab.rules` (11 rules: `identity`, `sshd`, `persistence`, `exec_cmd`), reloads with `augenrules --load` |
+| `apply-agent-telemetry.sh` | Mac host (Wazuh stack running) | Pushes central agent config to the manager's `default` group: auditd log source + realtime FIM with content diffs on sensitive files and `/opt/soc-lab` |
+| `verify-telemetry.sh [minutes]` | Mac host (Wazuh stack running) | Read-only indexer query: event counts per integration/category in the last N minutes + latest FIM events (password read from git-ignored `config/credentials/indexer.env`, never printed) |
+
+## Attack simulation scripts (Week 2 — planned)
 
 **Scope: own lab only.** These scripts exist to generate benign, controlled test activity against the Ubuntu VM on my local machine's virtual network.
 

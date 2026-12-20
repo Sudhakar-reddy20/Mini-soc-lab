@@ -2,7 +2,7 @@
 
 > A home SOC lab that detects simulated attacks end-to-end — from telemetry to alert to incident report.
 
-**Status:** 🚧 In progress — Week 1 (foundation). Nothing is marked done until it actually runs and the evidence is in this repo.
+**Status:** 🚧 In progress — Week 1 (foundation) complete and verified; Week 2 (detections) next. Nothing is marked done until it actually runs and the evidence is in this repo.
 
 ---
 
@@ -11,7 +11,7 @@
 A reproducible, self-hosted Security Operations Center (SOC) lab for practicing **L1 analyst** work:
 
 - Collect real telemetry from a Linux endpoint (auditd, file integrity monitoring, auth logs)
-- Detect activity with custom **Wazuh** rules and **Sigma** rules, mapped to **MITRE ATT&CK**
+- Detect activity with **Sigma** rules — custom Wazuh 5.0 detections in the SIEM and offline Sigma rules for Windows EVTX — mapped to **MITRE ATT&CK**
 - Investigate alerts and write **incident reports** (triage → evidence → timeline → response)
 - Enrich indicators with a small offline Python tool (`ioc-triage`)
 
@@ -48,14 +48,14 @@ Details: [docs/architecture.md](docs/architecture.md) · Rebuild steps: [docs/la
 - [x] Repo scaffold + templates
 - [x] Verify Docker Desktop (arm64) works
 - [x] Wazuh 5.0 single-node stack healthy on `https://localhost` (verified 2026-12-20)
-- [ ] Ubuntu 24.04 arm64 VM created (Multipass)
-- [ ] Wazuh agent enrolled with a one-time enrollment token
-- [ ] auditd + File Integrity Monitoring telemetry visible in the dashboard
+- [x] Ubuntu 24.04 arm64 VM created (Multipass `soc-ubuntu`: 2 vCPU / 2 GB / 20 GB)
+- [x] Wazuh agent enrolled with a one-time enrollment token (agent `001`, `active`)
+- [x] auditd + File Integrity Monitoring telemetry visible in the dashboard (events + realtime FIM verified in the indexer, 2026-12-20)
 - [x] Architecture diagram v1 + sanitized setup notes
 
 ## Later weeks (planned)
 
-- **Week 2:** 5–6 live Linux detection scenarios (SSH brute force, sudo group change, cron persistence, `curl | bash`, base64 obfuscation, sensitive-file tamper) → custom Wazuh rules + incident reports
+- **Week 2:** 5–6 live Linux detection scenarios (SSH brute force, sudo group change, cron persistence, `curl | bash`, base64 obfuscation, sensitive-file tamper) → custom Wazuh 5.0 Sigma-based rules + incident reports
 - **Week 3:** Windows EVTX analysis with Chainsaw + Sigma (encoded PowerShell, scheduled task, LSASS access, PsExec) + `ioc-triage` CLI with tests
 - **Week 4:** README polish, demo video, resume bullets, LinkedIn post
 
@@ -67,7 +67,7 @@ Details: [docs/architecture.md](docs/architecture.md) · Rebuild steps: [docs/la
 mini-soc-lab/
 ├── docs/            architecture, lab setup, detection matrix
 ├── detections/
-│   ├── wazuh/       custom Wazuh rules (IDs 100100–100199)
+│   ├── wazuh/       custom Wazuh 5.0 Sigma-based rules (Ruleset Management)
 │   └── sigma/       Sigma rules tested with Chainsaw
 ├── incidents/       IR-00X incident reports (simulated lab / public dataset)
 ├── templates/       incident report + lab note templates
