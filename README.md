@@ -43,6 +43,25 @@ Details: [docs/architecture.md](docs/architecture.md) · Rebuild steps: [docs/la
 
 ---
 
+## Verified so far (Week 1 — 2026-12-20)
+
+| Check | Evidence |
+|---|---|
+| Wazuh 5.0.0 single-node | manager · indexer · dashboard all `healthy`, native **arm64**; `https://localhost/app/login` → HTTP 200; cluster green |
+| Endpoint VM | Multipass `soc-ubuntu` — Ubuntu 24.04.5 LTS **aarch64**, 2 vCPU / 2 GB / 20 GB |
+| Wazuh agent | `5.0.0-1 arm64`, enrolled with a one-time token → `id 001`, `active` on the manager API |
+| Kernel telemetry | 11 auditd rules loaded in the VM (`identity`, `sshd`, `persistence`, `exec_cmd`) |
+| Central config | manager pushes the auditd log source + 10 real-time FIM directories (content diffs enabled) to the `default` group |
+| Telemetry | **846 events / 60 min** in `wazuh-events-v5-*`: `auditd` 611 · `system-auth` 102 · `wazuh-fim` 5 · inventory/SCA/other 128 |
+| FIM evidence | real-time `created` → `modified` (hash/size change) → `deleted` chain on `/opt/soc-lab/note.txt`; `/etc/sudoers.d/99-soc-lab-test` create/delete |
+| Findings | stock detection engine produces findings in `wazuh-findings-v5-*` (152 in 24 h: 1 high, 53 medium, 35 low, 63 informational) |
+| Footprint | Wazuh stack ~4.4 GiB of the 7.75 GiB Docker VM; endpoint VM ~276 MB RAM |
+| Reproduce | [docs/lab-setup.md](docs/lab-setup.md) + `scripts/vm-audit-rules.sh`, `scripts/apply-agent-telemetry.sh`, `scripts/verify-telemetry.sh` |
+
+Screenshots live in `media/screenshots/` (added as the lab grows).
+
+---
+
 ## Roadmap — Week 1 (foundation)
 
 - [x] Repo scaffold + templates
