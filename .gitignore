@@ -1,0 +1,28 @@
+# macOS
+.DS_Store
+
+# Wazuh deployment: certificates, credentials, volumes, logs — NEVER commit
+lab/
+
+# Raw datasets are downloaded locally, never committed
+datasets/raw/
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Logs / captures
+*.log
+*.pcap
+*.evtx
