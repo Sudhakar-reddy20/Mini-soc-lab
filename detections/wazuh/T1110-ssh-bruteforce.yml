@@ -1,0 +1,57 @@
+# Scenario 01 — SSH brute force (own-lab simulation).
+# Wazuh 5.0 generates the rule `id` on creation; it is omitted here because the
+# Content Manager replaces any caller-supplied id. The custom integration title
+# ("mini-soc-lab") is the logsource.product that routes this rule to its detector.
+metadata:
+  title: "SSH brute force - maximum authentication attempts exceeded for {{user.name}} from {{source.ip}}"
+  author: Onteddu Sudhakar Reddy
+  description: >-
+    Detects an SSH session that exhausted sshd's MaxAuthTries after repeated
+    failed password attempts. The matching sshd line is "error: maximum
+    authentication attempts exceeded for <user> from <ip> port <port> ssh2
+    [preauth]", normalized by the system-auth integration into a failed
+    authentication event.
+  references:
+    - https://attack.mitre.org/techniques/T1110/001/
+    - https://man.openbsd.org/sshd_config#MaxAuthTries
+  documentation: https://github.com/Sudhakar-reddy20/Mini-soc-lab/blob/main/incidents/
+status: test
+level: medium
+enabled: true
+tags:
+  - attack.credential-access
+  - attack.t1110
+  - attack.t1110.001
+logsource:
+  product: mini-soc-lab
+  category: authentication
+  service: sshd
+detection:
+  selection:
+    wazuh.integration.name: system-auth
+    process.name: sshd
+    event.kind: event
+    event.category|contains: authentication
+    event.action: authentication-failure
+    event.outcome: failure
+    message|contains: maximum authentication attempts exceeded
+  condition: selection
+falsepositives:
+  - Legitimate user repeatedly mistyping their password in one SSH session
+  - Automated script or service using an outdated password
+mitre:
+  tactic:
+    id:
+      - TA0006
+    name:
+      - Credential Access
+  technique:
+    id:
+      - T1110
+    name:
+      - Brute Force
+  subtechnique:
+    id:
+      - T1110.001
+    name:
+      - "Brute Force: Password Guessing"

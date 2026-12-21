@@ -6,7 +6,7 @@ One row per detection. Filled in during Weeks 2–3.
 
 | # | Scenario | Data source | Rule (file) | ATT&CK technique | Severity | Incident report | Status |
 |---|---|---|---|---|---|---|---|
-| 01 | SSH brute force | journald `system-auth` (sshd) + auditd | TODO | T1110 | TBD | TODO | Planned |
+| 01 | SSH brute force | journald `system-auth` (sshd) + auditd | [`T1110-ssh-bruteforce.yml`](../detections/wazuh/T1110-ssh-bruteforce.yml) | T1110.001 | Medium | [IR-001](../incidents/IR-001-ssh-bruteforce.md) | ✅ Verified 2026-12-21 (own-lab simulation) |
 | 02 | New user / added to sudo group | auditd (`identity`), journald, FIM | TODO | T1136.001 / T1548.003 | TBD | TODO | Planned |
 | 03 | Cron persistence | auditd (`persistence`), FIM | TODO | T1053.003 | TBD | TODO | Planned |
 | 04 | `curl \| bash` download & execute | auditd (`exec_cmd`), FIM | TODO | T1105 / T1059.004 | TBD | TODO | Planned |
@@ -20,6 +20,8 @@ One row per detection. Filled in during Weeks 2–3.
 ## Conventions
 
 - **Wazuh 5.0 rules (live telemetry):** Sigma-format YAML, one file per scenario in `detections/wazuh/<Txxxx>-<short-name>.yml`; authored and tested in Ruleset Management (`draft` → `test` space) and promoted to `custom`. `id` is a UUID assigned by Wazuh; each rule carries `metadata`, `level`, `status`, `logsource`, `detection`, `mitre` (and `tags` / `falsepositives`). Fields used in `detection` must exist in the Wazuh Common Schema.
+
+  **Scenario 01 setup (verified):** rule `41ccf754-eba2-4f84-889d-3c0253e132bd` in custom integration `mini-soc-lab` (category `system-activity`), evaluated by Security Analytics detector `mini-soc-lab` (`qDjFmqIBkhn34EI1zzXv`) on `wazuh-events-v5-system-activity` every 2 minutes. `wazuh.rule.id` in findings is Wazuh's internal custom-rule ID (`2b085f47-…`), not the Ruleset Management UUID. The rule fires once per SSH connection that hits `MaxAuthTries` (medium); stock low findings still fire for each individual failure.
 - **Sigma rules (offline EVTX):** `detections/sigma/<technique-id>-<short-name>.yml`, validated with Chainsaw / sigma-cli.
 - **Incident reports:** `incidents/IR-00X-<slug>.md`
 - **Evidence labels:** `Simulated in my own lab` or `Public dataset analysis: <source>`

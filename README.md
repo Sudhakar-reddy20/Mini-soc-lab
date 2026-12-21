@@ -2,7 +2,7 @@
 
 > A home SOC lab that detects simulated attacks end-to-end — from telemetry to alert to incident report.
 
-**Status:** 🚧 In progress — Week 1 (foundation) complete and verified; Week 2 (detections) next. Nothing is marked done until it actually runs and the evidence is in this repo.
+**Status:** 🚧 In progress — Week 1 (foundation) complete and verified; Week 2 (live Linux detections) underway: **Scenario 01 (SSH brute force) verified and documented**. Nothing is marked done until it actually runs and the evidence is in this repo.
 
 ---
 
@@ -62,6 +62,22 @@ Screenshots live in `media/screenshots/` (added as the lab grows).
 
 ---
 
+## Verified so far (Week 2 — Scenario 01, 2026-12-21)
+
+| Check | Evidence |
+|---|---|
+| Simulation (own lab) | 12 random wrong SSH passwords from the Mac host to throwaway account `soclab` on `soc-ubuntu` (2 connections × sshd `MaxAuthTries` 6); no successful login, no commands executed, account and scoped sshd drop-in removed afterwards |
+| Custom rule | [`detections/wazuh/T1110-ssh-bruteforce.yml`](detections/wazuh/T1110-ssh-bruteforce.yml) — custom integration `mini-soc-lab`, level `medium`, ATT&CK `T1110.001`; `logtest/detection` positive (1 match) and negative (0 matches); promoted `draft → test → custom` via Content Manager API |
+| Detector | Security Analytics detector `mini-soc-lab` (`qDjFmqIBkhn34EI1zzXv`) on `wazuh-events-v5-system-activity`, 1 custom rule, every 2 min; created/synced with `scripts/sync-wazuh-detector.sh` |
+| Finding | **2 medium findings** in `.ds-wazuh-findings-v5-system-activity-000001` — one per connection that hit `MaxAuthTries`; title resolved to `…for soclab from 192.168.252.1`; stock low rule fired 44 times for the same 12 guesses (auditd 24 + system-auth 20) |
+| Verification | After detector-sync script update, a 6-attempt connection produced 1 more medium finding; cleanup verified `soclab` removed and effective `PasswordAuthentication no` for `ubuntu`/`root` |
+| Reproduce | `scripts/vm-ssh-bruteforce-target.sh`, `scripts/simulate-ssh-bruteforce.sh`, `scripts/wazuh-api.sh`, `scripts/sync-wazuh-detector.sh` + [scripts/README.md](scripts/README.md) |
+| Incident report | [`incidents/IR-001-ssh-bruteforce.md`](incidents/IR-001-ssh-bruteforce.md) — raw journald lines, normalized event JSON, finding JSON, timeline, triage, response, lessons |
+
+Detector creation note: in Wazuh 5.0.0 this lab, promoting a custom integration/rule to `custom` did not create a detector automatically, and events before the detector existed were not backfilled. The first simulation run therefore produced only stock low findings; fresh events were generated after creating the detector. Details are in the [incident report](incidents/IR-001-ssh-bruteforce.md) and [`detections/wazuh/README.md`](detections/wazuh/README.md).
+
+---
+
 ## Roadmap — Week 1 (foundation)
 
 - [x] Repo scaffold + templates
@@ -72,9 +88,19 @@ Screenshots live in `media/screenshots/` (added as the lab grows).
 - [x] auditd + File Integrity Monitoring telemetry visible in the dashboard (events + realtime FIM verified in the indexer, 2026-12-20)
 - [x] Architecture diagram v1 + sanitized setup notes
 
+## Roadmap — Week 2 (live Linux detections)
+
+- [x] Scenario 01 — SSH brute force → custom rule + finding + [IR-001](incidents/IR-001-ssh-bruteforce.md) (verified 2026-12-21)
+- [ ] Scenario 02 — new user / added to sudo group
+- [ ] Scenario 03 — cron persistence
+- [ ] Scenario 04 — `curl | bash` download & execute
+- [ ] Scenario 05 — base64-obfuscated command
+- [ ] Scenario 06 — sensitive file tamper (`/etc/passwd`, `/etc/sudoers`)
+
+Each scenario follows the same flow: benign simulation script → live telemetry → custom Wazuh 5.0 Sigma rule (`draft → test → custom`) → detector sync → finding observed → incident report.
+
 ## Later weeks (planned)
 
-- **Week 2:** 5–6 live Linux detection scenarios (SSH brute force, sudo group change, cron persistence, `curl | bash`, base64 obfuscation, sensitive-file tamper) → custom Wazuh 5.0 Sigma-based rules + incident reports
 - **Week 3:** Windows EVTX analysis with Chainsaw + Sigma (encoded PowerShell, scheduled task, LSASS access, PsExec) + `ioc-triage` CLI with tests
 - **Week 4:** README polish, demo video, resume bullets, LinkedIn post
 

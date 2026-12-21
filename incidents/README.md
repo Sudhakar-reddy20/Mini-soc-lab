@@ -9,4 +9,4 @@ Each report follows [templates/incident-report.md](../templates/incident-report.
 
 | ID | Title | Source | ATT&CK | Status |
 |---|---|---|---|---|
-| — | (none yet — Week 2) | — | — | — |
+| [IR-001](IR-001-ssh-bruteforce.md) | SSH brute force against throwaway account `soclab` | Simulated in my own lab | T1110.001 | Final |
